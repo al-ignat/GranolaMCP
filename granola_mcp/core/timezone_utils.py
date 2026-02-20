@@ -1,40 +1,59 @@
 """
 Timezone utilities for GranolaMCP.
 
-Provides functions for converting UTC timestamps to CST using Python's
-standard library zoneinfo module (Python 3.9+).
+Provides functions for converting UTC timestamps to the configured local
+timezone using Python's standard library zoneinfo module (Python 3.9+).
 """
 
 import datetime
 from zoneinfo import ZoneInfo
-from typing import Union
+from typing import Union, Optional
+
+# Module-level configured timezone (default: America/Chicago for backward compat)
+_configured_tz_name: str = "America/Chicago"
 
 
-def get_cst_timezone() -> ZoneInfo:
+def configure_timezone(tz_name: str) -> None:
     """
-    Get the CST timezone object.
+    Set the timezone used for all conversions.
+
+    Args:
+        tz_name: IANA timezone name (e.g., 'Europe/Copenhagen', 'America/Chicago')
+
+    Raises:
+        KeyError: If the timezone name is invalid
+    """
+    global _configured_tz_name
+    # Validate the timezone name
+    ZoneInfo(tz_name)
+    _configured_tz_name = tz_name
+
+
+def get_local_timezone() -> ZoneInfo:
+    """
+    Get the configured local timezone object.
 
     Returns:
-        ZoneInfo: CST timezone object
+        ZoneInfo: Configured timezone object
     """
-    return ZoneInfo("America/Chicago")
+    return ZoneInfo(_configured_tz_name)
 
 
-def convert_utc_to_cst(utc_timestamp: Union[datetime.datetime, str, int, float]) -> datetime.datetime:
+def convert_utc_to_local(utc_timestamp: Union[datetime.datetime, str, int, float]) -> datetime.datetime:
     """
-    Convert a UTC timestamp to CST.
+    Convert a UTC timestamp to the configured local timezone.
 
     Args:
         utc_timestamp: UTC timestamp as datetime object, ISO string, or Unix timestamp
 
     Returns:
-        datetime.datetime: Timestamp converted to CST
+        datetime.datetime: Timestamp converted to local timezone
 
     Raises:
         ValueError: If timestamp format is invalid
         TypeError: If timestamp type is not supported
     """
-    cst_tz = get_cst_timezone()
+    local_tz = get_local_timezone()
     utc_tz = ZoneInfo("UTC")
 
     # Handle different input types
@@ -66,29 +85,36 @@ def convert_utc_to_cst(utc_timestamp: Union[datetime.datetime, str, int, float])
     else:
         raise TypeError(f"Unsupported timestamp type: {type(utc_timestamp)}")
 
-    # Convert to CST
-    return utc_dt.astimezone(cst_tz)
+    # Convert to local timezone
+    return utc_dt.astimezone(local_tz)
 
 
-def format_cst_timestamp(cst_datetime: datetime.datetime, format_str: str = "%Y-%m-%d %H:%M:%S %Z") -> str:
+def format_local_timestamp(local_datetime: datetime.datetime, format_str: str = "%Y-%m-%d %H:%M:%S %Z") -> str:
     """
-    Format a CST datetime object as a string.
+    Format a local datetime object as a string.
 
     Args:
-        cst_datetime: CST datetime object
+        local_datetime: Local datetime object
         format_str: Format string (default includes timezone)
 
     Returns:
         str: Formatted timestamp string
     """
-    return cst_datetime.strftime(format_str)
+    return local_datetime.strftime(format_str)
 
 
-def get_current_cst_time() -> datetime.datetime:
+def get_current_local_time() -> datetime.datetime:
     """
-    Get the current time in CST.
+    Get the current time in the configured local timezone.
 
     Returns:
-        datetime.datetime: Current CST time
+        datetime.datetime: Current local time
     """
-    return datetime.datetime.now(get_cst_timezone())
+    return datetime.datetime.now(get_local_timezone())
+
+
+# Backward-compatible aliases
+get_cst_timezone = get_local_timezone
+convert_utc_to_cst = convert_utc_to_local
+format_cst_timestamp = format_local_timestamp
+get_current_cst_time = get_current_local_time

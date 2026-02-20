@@ -227,9 +227,33 @@ class Meeting:
     @property
     def participants(self) -> List[str]:
         """Get the list of meeting participants."""
-        participants = []
+        # Prefer the rich 'people' structure from Granola data
+        people = self._data.get('people')
+        if isinstance(people, dict):
+            participants = []
+            # Extract creator first
+            creator = people.get('creator')
+            if isinstance(creator, dict):
+                name = creator.get('name') or creator.get('email')
+                if name:
+                    participants.append(str(name))
+            # Extract attendees
+            for att in people.get('attendees', []):
+                if not isinstance(att, dict):
+                    continue
+                name = (
+                    att.get('name')
+                    or (att.get('details', {}).get('person', {})
+                        .get('name', {}).get('fullName'))
+                    or att.get('email')
+                )
+                if name:
+                    participants.append(str(name))
+            if participants:
+                return participants
 
-        # Try different possible participant fields
+        # Fallback: try top-level participant fields for non-Granola formats
+        participants = []
         for participant_field in ['participants', 'attendees', 'users', 'members']:
             if participant_field in self._data:
                 participant_data = self._data[participant_field]
@@ -239,7 +263,6 @@ class Meeting:
                         if isinstance(participant, str):
                             participants.append(participant)
                         elif isinstance(participant, dict):
-                            # Try to extract name from participant object
                             for name_field in ['name', 'display_name', 'email', 'username']:
                                 if name_field in participant:
                                     participants.append(str(participant[name_field]))

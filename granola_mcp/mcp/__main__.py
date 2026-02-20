@@ -7,6 +7,8 @@ Provides the main entry point for running the MCP STDIO server.
 import sys
 import argparse
 from .server import MCPServer
+from ..utils.config import get_config_value
+from ..core.timezone_utils import configure_timezone
 
 
 def main():
@@ -43,6 +45,14 @@ The server communicates via STDIO using JSON-RPC 2.0 following the MCP protocol.
     )
 
     args = parser.parse_args()
+
+    # Configure timezone from GRANOLA_TIMEZONE config
+    tz_name = get_config_value('GRANOLA_TIMEZONE')
+    if tz_name:
+        try:
+            configure_timezone(tz_name)
+        except KeyError:
+            print(f"Warning: Invalid timezone '{tz_name}', using default", file=sys.stderr)
 
     try:
         server = MCPServer(

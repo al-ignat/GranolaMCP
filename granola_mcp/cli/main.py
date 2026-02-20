@@ -9,8 +9,9 @@ import argparse
 import sys
 import os
 from typing import Optional, List
-from ..utils.config import get_cache_path, validate_cache_path
+from ..utils.config import get_cache_path, get_config_value, validate_cache_path
 from ..core.parser import GranolaParser, GranolaParseError
+from ..core.timezone_utils import configure_timezone
 from .commands.list import ListCommand
 from .commands.show import ShowCommand
 from .commands.export import ExportCommand
@@ -88,8 +89,8 @@ For more help on a specific command, use:
     parser.add_argument(
         '--timezone',
         type=str,
-        default='CST',
-        help='Timezone for date display (default: CST)'
+        default=None,
+        help='Timezone for date display (default: from config or America/Chicago)'
     )
 
     parser.add_argument(
@@ -210,6 +211,15 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     # Setup colors
     setup_colors(args.no_color)
+
+    # Configure timezone: CLI flag > GRANOLA_TIMEZONE config > default
+    tz_name = args.timezone or get_config_value('GRANOLA_TIMEZONE')
+    if tz_name:
+        try:
+            configure_timezone(tz_name)
+        except KeyError:
+            print(colorize(f"Error: Invalid timezone: {tz_name}", Colors.RED), file=sys.stderr)
+            return 1
 
     # Show help if no command specified
     if not args.command:

@@ -213,9 +213,9 @@ class MCPTools:
         List meetings with optional date range and limit filters.
 
         Args:
-            from_date: Start date filter (default: 3 days ago if no date filters specified)
-            to_date: End date filter
-            limit: Maximum number of results
+            from_date: Start date filter (optional)
+            to_date: End date filter (optional)
+            limit: Maximum number of results (optional)
 
         Returns:
             Dict containing meeting list
@@ -238,9 +238,9 @@ class MCPTools:
 
         Args:
             query: Text search in title/content
-            from_date: Start date filter (default: 3 days ago if no date filters specified)
-            to_date: End date filter
-            participant: Participant filter
+            from_date: Start date filter (optional, returns all meetings if omitted)
+            to_date: End date filter (optional)
+            participant: Participant filter (optional)
             limit: Maximum number of results
 
         Returns:
@@ -248,10 +248,6 @@ class MCPTools:
         """
         try:
             meetings = self._get_meetings()
-
-            # Apply default 3-day lookback if no date filters specified
-            if not from_date and not to_date:
-                from_date = "3d"
 
             # Apply filters
             if from_date or to_date:
@@ -968,13 +964,13 @@ class MCPTools:
             },
             {
                 "name": "list_meetings",
-                "description": "List recent meetings with optional date range filters. Defaults to last 3 days if no date filters specified. Use this tool to get a simple list of meetings without search criteria.",
+                "description": "List meetings with optional date range filters. Returns all meetings if no date filters specified. Use this tool to get a simple list of meetings without search criteria.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
                         "from_date": {
                             "type": "string",
-                            "description": "Start date (ISO format or relative like '30d', '1w', '3d') (optional, defaults to 3d if no date filters)"
+                            "description": "Start date (ISO format or relative like '30d', '1w', '3d') (optional, returns all meetings if omitted)"
                         },
                         "to_date": {
                             "type": "string",
@@ -989,7 +985,7 @@ class MCPTools:
             },
             {
                 "name": "search_meetings",
-                "description": "Search meetings with flexible filters including text search, date range, and participant filters. Defaults to last 3 days if no date filters specified.",
+                "description": "Search meetings with flexible filters including text search, date range, and participant filters. Returns all meetings if no date filters specified.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -999,7 +995,7 @@ class MCPTools:
                         },
                         "from_date": {
                             "type": "string",
-                            "description": "Start date (ISO format or relative like '30d') (optional, defaults to 3d if no date filters)"
+                            "description": "Start date (ISO format or relative like '30d') (optional, returns all meetings if omitted)"
                         },
                         "to_date": {
                             "type": "string",
